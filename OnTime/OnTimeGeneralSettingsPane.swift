@@ -33,11 +33,9 @@ struct OnTimeGeneralSettingsPane: View {
         .onChange(of: showNotifications) { _, newValue in
           handleShowNotificationsChange(newValue)
         }
-      } footer: {
-        VStack(alignment: .leading, spacing: 4) {
-          if let launchAtLoginError { SettingsErrorText(message: launchAtLoginError) }
-          if let showNotificationsError { SettingsErrorText(message: showNotificationsError) }
-        }
+
+        if let launchAtLoginError { SettingsErrorText(message: launchAtLoginError) }
+        if let showNotificationsError { SettingsErrorText(message: showNotificationsError) }
       }
 
       Section {

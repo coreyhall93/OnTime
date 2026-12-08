@@ -131,8 +131,6 @@ final class SettingsSnapshotTests: XCTestCase {
     window.setFrameAutosaveName("")
     window.appearance = appearance
     window.setContentSize(Self.size)
-    NSApp.setActivationPolicy(.regular)
-    NSApp.activate(ignoringOtherApps: true)
     window.makeKeyAndOrderFront(nil)
     defer { window.close() }
     RunLoop.main.run(until: Date().addingTimeInterval(1.5))
