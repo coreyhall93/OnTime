@@ -40,88 +40,33 @@ final class SettingsWindowController: NSObject, NSWindowDelegate {
   }
 
   private var panel: NSPanel?
-  private let presentation = SettingsPresentationModel()
   private var escapeMonitor: Any?
-  private var dismissGeneration = 0
   /// Menu-bar (.accessory) activation churn from closing the popover resigns
   /// key immediately; ignore that resign until the open settle finishes.
   private var suppressResignUntil: Date = .distantPast
 
   func show() {
-    dismissGeneration += 1
     let panel = ensurePanel()
     centerPanel(panel)
-    presentation.resetForShow()
-    presentation.beginAppear()
-    // Keep the window fully opaque so Sequoia vibrancy samples the desktop;
-    // blur/fade/scale live on the SwiftUI content.
     panel.alphaValue = 1
-    suppressResignUntil = Date().addingTimeInterval(
-      SettingsPresentationMotion.openDuration
-        + SettingsPresentationMotion.staggerMax + 0.35
-    )
+    suppressResignUntil = Date().addingTimeInterval(0.5)
     NSApp.unhide(nil)
     NSApp.activate(ignoringOtherApps: true)
     panel.makeKeyAndOrderFront(nil)
     panel.orderFrontRegardless()
     installEscapeMonitor()
-
-    withAnimation(
-      .easeOut(duration: SettingsPresentationMotion.openDuration)
-    ) {
-      presentation.applySettledAppearance()
-    }
-    DispatchQueue.main.asyncAfter(
-      deadline: .now() + SettingsPresentationMotion.openDuration
-        + SettingsPresentationMotion.staggerMax
-    ) { [weak self] in
-      self?.presentation.markVisible()
-    }
   }
 
   func closeAnimated() {
-    guard presentation.beginDismiss() else { return }
-    dismissGeneration += 1
-    let generation = dismissGeneration
-    // Ignore further resign-key while the parallax blur-slide plays.
-    suppressResignUntil = Date.distantFuture
     removeEscapeMonitor()
     NotificationCenter.default.post(name: Self.settingsWillCloseNotification, object: nil)
-
-    guard let panel else {
-      presentation.finishHidden()
-      return
-    }
-
-    // Drive per-piece SwiftUI motion; keep a light window fade as a safety net
-    // so resign-key dismiss still reads if a transaction is dropped.
-    let duration =
-      SettingsPresentationMotion.closeDuration + SettingsPresentationMotion.staggerMax
-    DispatchQueue.main.async {
-      withAnimation(.easeIn(duration: SettingsPresentationMotion.closeDuration)) {
-        self.presentation.applyDismissAppearance()
-      }
-    }
-    NSAnimationContext.runAnimationGroup { context in
-      context.duration = duration
-      context.timingFunction = CAMediaTimingFunction(name: .easeIn)
-      panel.animator().alphaValue = 0
-    }
-
-    DispatchQueue.main.asyncAfter(deadline: .now() + duration + 0.03) { [weak self] in
-      guard let self, self.dismissGeneration == generation else { return }
-      panel.orderOut(nil)
-      panel.alphaValue = 1
-      self.suppressResignUntil = .distantPast
-      self.presentation.finishHidden()
-    }
+    panel?.orderOut(nil)
   }
 
   private func ensurePanel() -> NSPanel {
     if let panel { return panel }
 
     let root = OnTimeSettingsView(
-      presentation: presentation,
       onClose: { [weak self] in self?.closeAnimated() },
       onSelectAbout: { [weak self] in
         _ = self
@@ -218,28 +163,11 @@ final class SettingsWindowController: NSObject, NSWindowDelegate {
 
   func windowDidResignKey(_ notification: Notification) {
     NotificationCenter.default.post(name: Self.settingsDidResignKeyNotification, object: nil)
-    // Never reclaim or re-enter dismiss while the blur-fade is already playing.
-    guard presentation.phase != .dismissing && presentation.phase != .hidden else { return }
-
-    if Date() < suppressResignUntil || presentation.phase == .appearing {
-      DispatchQueue.main.async { [weak self] in
-        guard let self else { return }
-        guard self.presentation.phase == .appearing || self.presentation.phase == .visible else {
-          return
-        }
-        NSApp.activate(ignoringOtherApps: true)
-        self.panel?.makeKeyAndOrderFront(nil)
-      }
-      return
-    }
-
-    // Defer one turn so KeyboardShortcuts’ system-conflict alert can become
-    // the modal window before we decide to auto-dismiss.
+    guard Date() >= suppressResignUntil else { return }
     DispatchQueue.main.async { [weak self] in
-      guard let self else { return }
-      guard !self.shouldSuppressAutoDismiss else { return }
-      guard self.presentation.phase == .visible else { return }
-      guard self.panel?.isKeyWindow != true else { return }
+      guard let self, !self.shouldSuppressAutoDismiss, self.panel?.isKeyWindow != true else {
+        return
+      }
       self.closeAnimated()
     }
   }

@@ -63,7 +63,6 @@
 		AAAABBBB0000000000000043 /* OnTimeLogger.swift in Sources */ = {isa = PBXBuildFile; fileRef = 373737370000000000000037 /* OnTimeLogger.swift */; };
 		AAAABBBB0000000000000044 /* OnTimeURLHandler.swift in Sources */ = {isa = PBXBuildFile; fileRef = 383838380000000000000038 /* OnTimeURLHandler.swift */; };
 		AAAABBBB0000000000000045 /* AppIcon.icon in Resources */ = {isa = PBXBuildFile; fileRef = 151515150000000000000016 /* AppIcon.icon */; };
-		LG0100000000000000000001 /* OnTimeSettingsPresentation.swift in Sources */ = {isa = PBXBuildFile; fileRef = LG0200000000000000000001 /* OnTimeSettingsPresentation.swift */; };
 		LG0100000000000000000002 /* OnTimeSettingsNavigation.swift in Sources */ = {isa = PBXBuildFile; fileRef = LG0200000000000000000002 /* OnTimeSettingsNavigation.swift */; };
 		LG0100000000000000000003 /* OnTimeSettingsComponents.swift in Sources */ = {isa = PBXBuildFile; fileRef = LG0200000000000000000003 /* OnTimeSettingsComponents.swift */; };
 		LG0100000000000000000004 /* OnTimeGeneralSettingsPane.swift in Sources */ = {isa = PBXBuildFile; fileRef = LG0200000000000000000004 /* OnTimeGeneralSettingsPane.swift */; };
@@ -153,7 +152,6 @@
 		A10100000000000000000034 /* OnTimeTimerEntity.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OnTimeTimerEntity.swift; sourceTree = "<group>"; };
 		A10100000000000000000035 /* OnTime.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = OnTime.entitlements; sourceTree = "<group>"; };
 		A10100000000000000000036 /* MenuBarStretchOverlay.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MenuBarStretchOverlay.swift; sourceTree = "<group>"; };
-		LG0200000000000000000001 /* OnTimeSettingsPresentation.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OnTimeSettingsPresentation.swift; sourceTree = "<group>"; };
 		LG0200000000000000000002 /* OnTimeSettingsNavigation.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OnTimeSettingsNavigation.swift; sourceTree = "<group>"; };
 		LG0200000000000000000003 /* OnTimeSettingsComponents.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OnTimeSettingsComponents.swift; sourceTree = "<group>"; };
 		LG0200000000000000000004 /* OnTimeGeneralSettingsPane.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OnTimeGeneralSettingsPane.swift; sourceTree = "<group>"; };
@@ -232,7 +230,6 @@
 				383838380000000000000038 /* OnTimeURLHandler.swift */,
 				161616160000000000000016 /* OnTimeSettings.swift */,
 				171717170000000000000017 /* OnTimeSettingsView.swift */,
-				LG0200000000000000000001 /* OnTimeSettingsPresentation.swift */,
 				LG0200000000000000000002 /* OnTimeSettingsNavigation.swift */,
 				LG0200000000000000000003 /* OnTimeSettingsComponents.swift */,
 				LG0200000000000000000004 /* OnTimeGeneralSettingsPane.swift */,
@@ -438,7 +435,6 @@
 				4CE209223034AE23000B9182 /* PomodoroPreferences.swift in Sources */,
 				AAAABBBB0000000000000020 /* OnTimeSettings.swift in Sources */,
 				AAAABBBB0000000000000021 /* OnTimeSettingsView.swift in Sources */,
-				LG0100000000000000000001 /* OnTimeSettingsPresentation.swift in Sources */,
 				LG0100000000000000000002 /* OnTimeSettingsNavigation.swift in Sources */,
 				LG0100000000000000000003 /* OnTimeSettingsComponents.swift in Sources */,
 				LG0100000000000000000004 /* OnTimeGeneralSettingsPane.swift in Sources */,

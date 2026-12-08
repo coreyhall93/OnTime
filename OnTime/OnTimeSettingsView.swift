@@ -1,7 +1,6 @@
 import SwiftUI
 
 struct OnTimeSettingsView: View {
-  @ObservedObject var presentation: SettingsPresentationModel
   var onClose: () -> Void
   var onSelectAbout: () -> Void
 
@@ -25,7 +24,6 @@ struct OnTimeSettingsView: View {
           }
         }
         .frame(width: 190)
-        .settingsParallax(piece: .sidebar, presentation: presentation)
 
         SettingsGlassPanel {
           VStack(spacing: 2) {
@@ -48,7 +46,6 @@ struct OnTimeSettingsView: View {
           }
         }
         .frame(width: 190)
-        .settingsParallax(piece: .utility, presentation: presentation)
       }
 
       // Top padding kept for the title; bottom is 0 so scrolled content can
@@ -67,7 +64,6 @@ struct OnTimeSettingsView: View {
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
       }
       .frame(minWidth: 480, minHeight: 480)
-      .settingsParallax(piece: .content, presentation: presentation)
     }
     .padding(16)
     .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
@@ -97,31 +93,8 @@ struct OnTimeSettingsView: View {
   }
 }
 
-private extension View {
-  /// Per-piece vertical blur-slip driven by `motionProgress` (no scale/corner grow).
-  func settingsParallax(
-    piece: SettingsParallaxPiece,
-    presentation: SettingsPresentationModel
-  ) -> some View {
-    let offset = presentation.offset(for: piece)
-    return self
-      .blur(radius: presentation.blur(for: piece))
-      .opacity(presentation.opacity(for: piece))
-      .offset(x: 0, y: offset.height)
-      .animation(
-        presentation.isDismissing
-          ? .easeIn(duration: SettingsPresentationMotion.closeDuration)
-            .delay(piece.dismissDelay)
-          : .easeOut(duration: SettingsPresentationMotion.openDuration)
-            .delay(piece.appearDelay),
-        value: presentation.motionProgress
-      )
-  }
-}
-
 #Preview {
   OnTimeSettingsView(
-    presentation: SettingsPresentationModel(),
     onClose: {},
     onSelectAbout: {}
   )
