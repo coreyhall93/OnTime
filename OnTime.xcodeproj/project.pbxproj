@@ -72,7 +72,7 @@
 		LG0100000000000000000007 /* OnTimeSoundSettingsPane.swift in Sources */ = {isa = PBXBuildFile; fileRef = LG0200000000000000000007 /* OnTimeSoundSettingsPane.swift */; };
 		LG0100000000000000000008 /* OnTimeShortcutsSettingsPane.swift in Sources */ = {isa = PBXBuildFile; fileRef = LG0200000000000000000008 /* OnTimeShortcutsSettingsPane.swift */; };
 		LG0100000000000000000009 /* OnTimeAboutSettingsPane.swift in Sources */ = {isa = PBXBuildFile; fileRef = LG0200000000000000000009 /* OnTimeAboutSettingsPane.swift */; };
-		LG010000000000000000000A /* SettingsLiquidGlassTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = LG020000000000000000000A /* SettingsLiquidGlassTests.swift */; };
+		LG010000000000000000000A /* SettingsTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = LG020000000000000000000A /* SettingsTests.swift */; };
 		T001000000000000000000001 /* PomodoroSessionTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = T002000000000000000000001 /* PomodoroSessionTests.swift */; };
 		T001000000000000000000002 /* PomodoroPreferencesTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = T002000000000000000000002 /* PomodoroPreferencesTests.swift */; };
 		T001000000000000000000003 /* XCTest.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = T002000000000000000000003 /* XCTest.framework */; };
@@ -161,7 +161,7 @@
 		LG0200000000000000000007 /* OnTimeSoundSettingsPane.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OnTimeSoundSettingsPane.swift; sourceTree = "<group>"; };
 		LG0200000000000000000008 /* OnTimeShortcutsSettingsPane.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OnTimeShortcutsSettingsPane.swift; sourceTree = "<group>"; };
 		LG0200000000000000000009 /* OnTimeAboutSettingsPane.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OnTimeAboutSettingsPane.swift; sourceTree = "<group>"; };
-		LG020000000000000000000A /* SettingsLiquidGlassTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingsLiquidGlassTests.swift; sourceTree = "<group>"; };
+		LG020000000000000000000A /* SettingsTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingsTests.swift; sourceTree = "<group>"; };
 		T002000000000000000000001 /* PomodoroSessionTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PomodoroSessionTests.swift; sourceTree = "<group>"; };
 		T002000000000000000000002 /* PomodoroPreferencesTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PomodoroPreferencesTests.swift; sourceTree = "<group>"; };
 		T002000000000000000000003 /* XCTest.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = XCTest.framework; path = System/Library/Frameworks/XCTest.framework; sourceTree = SDKROOT; };
@@ -316,7 +316,7 @@
 				T00200000000000000000000C /* InputPlaceholderTests.swift */,
 				T00200000000000000000000D /* StretchTimerTests.swift */,
 				A1010000000000000000000E /* AppIntentsTests.swift */,
-				LG020000000000000000000A /* SettingsLiquidGlassTests.swift */,
+				LG020000000000000000000A /* SettingsTests.swift */,
 			);
 			path = OnTimeTests;
 			sourceTree = "<group>";
@@ -489,7 +489,7 @@
 				T00100000000000000000000C /* InputPlaceholderTests.swift in Sources */,
 				T00100000000000000000000D /* StretchTimerTests.swift in Sources */,
 				A1010000000000000000001E /* AppIntentsTests.swift in Sources */,
-				LG010000000000000000000A /* SettingsLiquidGlassTests.swift in Sources */,
+				LG010000000000000000000A /* SettingsTests.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
