@@ -3,6 +3,52 @@ import AVFoundation
 import SwiftUI
 import UniformTypeIdentifiers
 
+/// The one owner of settings-sound previews. Starting a preview stops the last one.
+@MainActor
+final class TonePreviewPlayer: NSObject, ObservableObject, AVAudioPlayerDelegate {
+  @Published private(set) var isPlaying = false
+
+  /// Built-in tones only. The custom tone is rebuilt each time because its file can change.
+  private(set) var cachedPlayers: [String: AVAudioPlayer] = [:]
+  private var current: AVAudioPlayer?
+
+  func play(toneRawValue: String, gain: Double) {
+    stop()
+    guard let player = player(for: toneRawValue) else { return }
+    player.delegate = self
+    player.volume = AudioDefaults.playerVolume(fromGain: gain)
+    player.currentTime = 0
+    current = player
+    isPlaying = player.play()
+  }
+
+  func stop() {
+    current?.stop()
+    current?.currentTime = 0
+    current = nil
+    isPlaying = false
+  }
+
+  private func player(for toneRawValue: String) -> AVAudioPlayer? {
+    if toneRawValue == CustomCompletionSound.toneRawValue {
+      guard let url = CustomCompletionSound.resolvePlayableURL() else { return nil }
+      return try? AVAudioPlayer(contentsOf: url)
+    }
+    if let cached = cachedPlayers[toneRawValue] { return cached }
+    guard let url = Bundle.main.url(forResource: toneRawValue, withExtension: "wav"),
+      let player = try? AVAudioPlayer(contentsOf: url)
+    else { return nil }
+    cachedPlayers[toneRawValue] = player
+    return player
+  }
+
+  nonisolated func audioPlayerDidFinishPlaying(_ player: AVAudioPlayer, successfully flag: Bool) {
+    Task { @MainActor in
+      if self.current === player { self.stop() }
+    }
+  }
+}
+
 struct OnTimeSoundSettingsPane: View {
   @AppStorage(OnTimeSettingsKeys.tone) private var selectedTone = NotificationTone.default.rawValue
   @AppStorage(OnTimeSettingsKeys.repeatCount) private var repeatCount = NotificationRepeatOption
@@ -19,229 +65,161 @@ struct OnTimeSoundSettingsPane: View {
   @AppStorage(OnTimeSettingsKeys.focusAudioStopwatch) private var focusAudioStopwatch =
     AudioDefaults.focusAudioStopwatch
 
-  @State private var previewPlayer: AVAudioPlayer?
-  @State private var previewPlayers: [String: AVAudioPlayer] = [:]
+  @StateObject private var preview = TonePreviewPlayer()
   @State private var hasCustomTone = CustomCompletionSound.hasInstalledCustom()
   @State private var customToneLabel = CustomCompletionSound.displayName()
-  @State private var lastStableTone = NotificationTone.default.rawValue
-  @State private var skipTonePreview = false
+  @State private var isImporting = false
+  @State private var importFailed = false
+
+  private static let importTypes: [UTType] = {
+    var types: [UTType] = [.wav, .aiff, .mp3, .mpeg4Audio]
+    types += ["caf", "aif"].compactMap { UTType(filenameExtension: $0) }
+    return types
+  }()
 
   var body: some View {
-    SettingsPaneScroll {
-      SettingsSectionLabel(title: "Completion")
-      SettingsSectionCard {
-        SettingsRow(title: "Notification tone") {
-          Picker("", selection: $selectedTone) {
+    Form {
+      Section("Completion") {
+        LabeledContent("Notification tone") {
+          Picker("Notification tone", selection: toneSelection) {
             ForEach(NotificationTone.allCases) { tone in
               Text(tone.displayName).tag(tone.rawValue)
             }
             if hasCustomTone {
               Text(customToneLabel).tag(CustomCompletionSound.toneRawValue)
             }
-            Divider()
-            Text("Add custom sound…").tag(CustomCompletionSound.addPickerTag)
+          }
+          .labelsHidden()
+          .fixedSize()
+        }
+
+        LabeledContent("Custom sound") {
+          HStack {
+            Button("Add custom sound…") { isImporting = true }
             if hasCustomTone {
-              Text("Remove custom sound…").tag(CustomCompletionSound.removePickerTag)
+              Button("Remove custom sound", role: .destructive, action: removeCustomSound)
             }
-          }
-          .pickerStyle(.menu)
-          .labelsHidden()
-          .fixedSize()
-          .onChange(of: selectedTone) { _, newValue in
-            handleToneSelectionChange(newValue)
           }
         }
 
-        SettingsRow(title: "Play tone") {
-          Picker("", selection: $repeatCount) {
-            ForEach(NotificationRepeatOption.allCases) { option in
-              Text(option.displayName).tag(option.rawValue)
-            }
+        Picker("Play tone", selection: $repeatCount) {
+          ForEach(NotificationRepeatOption.allCases) { option in
+            Text(option.displayName).tag(option.rawValue)
           }
-          .pickerStyle(.menu)
-          .labelsHidden()
-          .fixedSize()
         }
 
-        focusVolumeRow(
-          "Tone volume",
-          volume: $toneVolume,
-          showsDivider: false,
-          help: "Double-click to reset to 50%.",
-          onChange: { playPreviewTone(named: selectedTone) }
-        )
+        volumeRow("Tone volume", volume: $toneVolume) { playPreview(selectedTone) }
       }
 
-      SettingsSectionLabel(title: "Focus audio")
-      SettingsSectionCard {
-        SettingsToggleRow(
-          title: "Pomodoro work",
-          subtitle: "Windup and ticking during work intervals.",
-          isOn: $focusAudioPomodoroWork
-        )
-        SettingsToggleRow(title: "Countdown", isOn: $focusAudioCountdown)
-        SettingsToggleRow(
-          title: "Stopwatch",
-          subtitle: "Completion still uses the notification tone above.",
-          isOn: $focusAudioStopwatch
-        )
-
-        focusVolumeRow(
-          "Windup",
-          volume: $windupVolume,
-          help: "Double-click to reset to 50%."
-        )
-        focusVolumeRow(
-          "Ticking",
-          volume: $tickingVolume,
-          showsDivider: false,
-          help: "Double-click to reset to 50%."
-        )
+      Section {
+        Toggle(isOn: $focusAudioPomodoroWork) {
+          SettingsRowLabel(
+            title: "Pomodoro work", subtitle: "Windup and ticking during work intervals.")
+        }
+        Toggle("Countdown", isOn: $focusAudioCountdown)
+        Toggle(isOn: $focusAudioStopwatch) {
+          SettingsRowLabel(
+            title: "Stopwatch", subtitle: "Completion still uses the notification tone above.")
+        }
+        volumeRow("Windup", volume: $windupVolume)
+        volumeRow("Ticking", volume: $tickingVolume)
+      } header: {
+        Text("Focus audio")
+      } footer: {
+        Text("Volume sliders run from 0% (mute) to 100%. The default is 50%.")
       }
-
-      Text("Volume sliders run from 0% (mute) to 100%. The default is 50%.")
-        .font(SettingsPanelStyle.subtitleFont)
-        .foregroundStyle(.secondary)
-        .fixedSize(horizontal: false, vertical: true)
-        .padding(.horizontal, SettingsPanelStyle.rowHorizontalPadding)
+    }
+    .formStyle(.grouped)
+    .fileImporter(isPresented: $isImporting, allowedContentTypes: Self.importTypes) { result in
+      if case .success(let url) = result { addCustomSound(from: url) }
+    }
+    .alert("Couldn’t add that sound", isPresented: $importFailed) {
+      Button("OK", role: .cancel) {}
+    } message: {
+      Text("Choose a playable WAV, AIFF, MP3, M4A, or CAF file.")
     }
     .onAppear {
       AudioDefaults.migrateNotificationVolumeIfNeeded()
       refreshCustomToneState()
-      let recoveredTone = CustomCompletionSound.recoverSelectionIfNeeded()
-      if selectedTone != recoveredTone {
-        skipTonePreview = true
-        selectedTone = recoveredTone
-      }
-      lastStableTone = selectedTone
+      let recovered = CustomCompletionSound.recoverSelectionIfNeeded()
+      if selectedTone != recovered { selectedTone = recovered }
     }
-    .onDisappear {
-      stopPreviewTone()
-      // Drop cached preview players when leaving Sound so WAV buffers aren’t retained.
-      previewPlayers.removeAll(keepingCapacity: false)
-    }
+    .onDisappear { preview.stop() }
     .onReceive(
       NotificationCenter.default.publisher(
         for: SettingsWindowController.settingsWillCloseNotification)
     ) { _ in
-      stopPreviewTone()
+      preview.stop()
     }
   }
 
-  private func focusVolumeRow(
+  /// Only the user changing the picker previews a tone; programmatic changes stay silent.
+  private var toneSelection: Binding<String> {
+    Binding(
+      get: { selectedTone },
+      set: { newValue in
+        selectedTone = newValue
+        if let tone = NotificationTone(rawValue: newValue) {
+          CustomCompletionSound.rememberBuiltIn(tone)
+        }
+        playPreview(newValue)
+      }
+    )
+  }
+
+  /// Double-click resets to 50%. The `onRelease` preview fires when the drag ends, not on every tick.
+  private func volumeRow(
     _ title: String,
     volume: Binding<Double>,
-    showsDivider: Bool = true,
-    help: String? = nil,
-    onChange: (() -> Void)? = nil
+    onRelease: (() -> Void)? = nil
   ) -> some View {
-    SettingsRow(title: title, showsDivider: showsDivider) {
+    LabeledContent(title) {
       HStack(spacing: 8) {
-        Slider(value: volume, in: 0...AudioDefaults.focusSoundVolumeMax)
-          .frame(width: 120)
-          .onChange(of: volume.wrappedValue) { _, _ in
-            onChange?()
+        Slider(
+          value: volume,
+          in: 0...AudioDefaults.focusSoundVolumeMax,
+          onEditingChanged: { editing in
+            if !editing { onRelease?() }
           }
-          .simultaneousGesture(
-            TapGesture(count: 2).onEnded {
-              volume.wrappedValue = AudioDefaults.focusSoundVolume
-              onChange?()
-            }
-          )
+        )
+        .frame(width: 160)
+        .simultaneousGesture(
+          TapGesture(count: 2).onEnded {
+            volume.wrappedValue = AudioDefaults.focusSoundVolume
+            onRelease?()
+          }
+        )
         Text("\(AudioDefaults.percent(fromGain: volume.wrappedValue))%")
           .font(.caption.monospacedDigit())
           .foregroundStyle(.secondary)
           .frame(width: 40, alignment: .trailing)
       }
-      .padding(.trailing, 4)
-      .help(help ?? "")
     }
+    .help("Double-click the slider to reset to 50%.")
   }
 
-  private func handleToneSelectionChange(_ newValue: String) {
-    if skipTonePreview {
-      skipTonePreview = false
-      return
-    }
+  private func addCustomSound(from url: URL) {
+    let scoped = url.startAccessingSecurityScopedResource()
+    defer { if scoped { url.stopAccessingSecurityScopedResource() } }
 
-    if newValue == CustomCompletionSound.addPickerTag {
-      skipTonePreview = true
-      selectedTone = lastStableTone
-      presentCustomSoundOpenPanel()
-      return
-    }
-
-    if newValue == CustomCompletionSound.removePickerTag {
-      CustomCompletionSound.clear()
-      refreshCustomToneState()
-      let fallback = CustomCompletionSound.fallbackBuiltIn().rawValue
-      skipTonePreview = true
-      selectedTone = fallback
-      lastStableTone = fallback
-      playPreviewTone(named: fallback)
-      return
-    }
-
-    if newValue == CustomCompletionSound.toneRawValue {
-      let recovered = CustomCompletionSound.recoverSelectionIfNeeded()
-      if recovered != CustomCompletionSound.toneRawValue {
-        refreshCustomToneState()
-        skipTonePreview = true
-        selectedTone = recovered
-        lastStableTone = recovered
-        playPreviewTone(named: recovered)
-        return
-      }
-      lastStableTone = newValue
-      playPreviewTone(named: newValue)
-      return
-    }
-
-    if let tone = NotificationTone(rawValue: newValue) {
-      CustomCompletionSound.rememberBuiltIn(tone)
-      lastStableTone = newValue
-      playPreviewTone(named: newValue)
-      return
-    }
-
-    let fallback = CustomCompletionSound.fallbackBuiltIn().rawValue
-    skipTonePreview = true
-    selectedTone = fallback
-    lastStableTone = fallback
-  }
-
-  private func presentCustomSoundOpenPanel() {
-    let panel = NSOpenPanel()
-    panel.canChooseFiles = true
-    panel.canChooseDirectories = false
-    panel.allowsMultipleSelection = false
-    var types: [UTType] = [.wav, .aiff, .mp3, .mpeg4Audio]
-    if let caf = UTType(filenameExtension: "caf") { types.append(caf) }
-    if let aif = UTType(filenameExtension: "aif") { types.append(aif) }
-    panel.allowedContentTypes = types
-    panel.message = "Choose a completion sound (WAV, AIFF, MP3, M4A, or CAF)."
-    panel.prompt = "Add"
-
-    guard panel.runModal() == .OK, let url = panel.url else { return }
-
-    if let tone = NotificationTone(rawValue: lastStableTone) {
+    if let tone = NotificationTone(rawValue: selectedTone) {
       CustomCompletionSound.rememberBuiltIn(tone)
     }
-
     do {
       _ = try CustomCompletionSound.install(from: url)
       refreshCustomToneState()
-      skipTonePreview = true
       selectedTone = CustomCompletionSound.toneRawValue
-      lastStableTone = CustomCompletionSound.toneRawValue
-      playPreviewTone(named: CustomCompletionSound.toneRawValue)
+      playPreview(selectedTone)
     } catch {
-      let alert = NSAlert()
-      alert.messageText = "Couldn’t add that sound"
-      alert.informativeText = "Choose a playable WAV, AIFF, MP3, M4A, or CAF file."
-      alert.alertStyle = .warning
-      alert.runModal()
+      importFailed = true
     }
+  }
+
+  private func removeCustomSound() {
+    CustomCompletionSound.clear()
+    refreshCustomToneState()
+    selectedTone = CustomCompletionSound.fallbackBuiltIn().rawValue
+    playPreview(selectedTone)
   }
 
   private func refreshCustomToneState() {
@@ -249,31 +227,7 @@ struct OnTimeSoundSettingsPane: View {
     customToneLabel = CustomCompletionSound.displayName()
   }
 
-  private func playPreviewTone(named rawValue: String) {
-    stopPreviewTone()
-    if rawValue == CustomCompletionSound.toneRawValue {
-      if let url = CustomCompletionSound.resolvePlayableURL(),
-        let player = try? AVAudioPlayer(contentsOf: url)
-      {
-        previewPlayer = player
-      }
-    } else if let cached = previewPlayers[rawValue] {
-      previewPlayer = cached
-    } else if let url = Bundle.main.url(forResource: rawValue, withExtension: "wav"),
-      let player = try? AVAudioPlayer(contentsOf: url)
-    {
-      previewPlayers[rawValue] = player
-      previewPlayer = player
-    }
-
-    previewPlayer?.volume = AudioDefaults.playerVolume(fromGain: toneVolume)
-    previewPlayer?.currentTime = 0
-    previewPlayer?.play()
-  }
-
-  private func stopPreviewTone() {
-    previewPlayer?.stop()
-    previewPlayer?.currentTime = 0
-    previewPlayer = nil
+  private func playPreview(_ toneRawValue: String) {
+    preview.play(toneRawValue: toneRawValue, gain: toneVolume)
   }
 }

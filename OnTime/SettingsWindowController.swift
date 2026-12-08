@@ -32,15 +32,16 @@ final class SettingsWindowController: NSObject, NSWindowDelegate {
   private var window: NSWindow?
 
   func show() {
-    let window = window ?? makeWindow()
+    let window = window ?? Self.makeWindow()
+    window.delegate = self
     self.window = window
     NSApp.unhide(nil)
     NSApp.activate(ignoringOtherApps: true)
     window.makeKeyAndOrderFront(nil)
   }
 
-  private func makeWindow() -> NSWindow {
-    let hosting = NSHostingController(rootView: OnTimeSettingsView())
+  static func makeWindow(initialPane: OnTimeSettingsPane = .general) -> NSWindow {
+    let hosting = NSHostingController(rootView: OnTimeSettingsView(initialPane: initialPane))
     // Let SwiftUI install the toolbar, but keep our own window title.
     hosting.sceneBridgingOptions = [.toolbars]
     hosting.sizingOptions = []
@@ -57,7 +58,6 @@ final class SettingsWindowController: NSObject, NSWindowDelegate {
     window.isReleasedWhenClosed = false
     window.minSize = NSSize(width: 680, height: 460)
     window.setContentSize(NSSize(width: 780, height: 540))
-    window.delegate = self
     if !window.setFrameAutosaveName("OnTimeSettings") {
       window.center()
     }

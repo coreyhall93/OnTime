@@ -15,90 +15,53 @@ struct OnTimeAppearanceSettingsPane: View {
     DisplayPrecision.default.rawValue
 
   var body: some View {
-    SettingsPaneScroll {
-      SettingsSectionCard {
-        SettingsRow(title: "Menu bar icon") {
-          Picker("", selection: $menuBarIcon) {
-            ForEach(MenuBarIcon.allCases) { icon in
-              Text(icon.displayName).tag(icon.rawValue)
-            }
+    Form {
+      Section("Menu bar") {
+        Picker("Style", selection: $menuBarStyle) {
+          ForEach(MenuBarStyle.allCases) { style in
+            Text(style.displayName).tag(style.rawValue)
           }
-          .pickerStyle(.menu)
-          .labelsHidden()
-          .fixedSize()
         }
-
-        SettingsRow(title: "Icon size") {
-          Picker("", selection: $menuBarIconSize) {
-            ForEach(MenuBarIconSize.allCases) { size in
-              Text(size.displayName).tag(size.rawValue)
-            }
+        Picker("Font", selection: $menuBarFontStyle) {
+          ForEach(MenuBarFontStyle.allCases) { style in
+            Text(style.displayName).tag(style.rawValue)
           }
-          .pickerStyle(.menu)
-          .labelsHidden()
-          .fixedSize()
         }
-
-        SettingsRow(title: "Button size") {
-          Picker("", selection: $menuButtonSize) {
-            ForEach(MenuButtonSize.allCases) { size in
-              Text(size.displayName).tag(size.rawValue)
-            }
+        Picker("Icon", selection: $menuBarIcon) {
+          ForEach(MenuBarIcon.allCases) { icon in
+            Text(icon.displayName).tag(icon.rawValue)
           }
-          .pickerStyle(.menu)
-          .labelsHidden()
-          .fixedSize()
         }
-
-        SettingsRow(title: "Button brightness") {
-          Picker("", selection: $menuButtonBrightness) {
-            ForEach(MenuButtonBrightness.allCases) { brightness in
-              Text(brightness.displayName).tag(brightness.rawValue)
-            }
+        Picker("Icon size", selection: $menuBarIconSize) {
+          ForEach(MenuBarIconSize.allCases) { size in
+            Text(size.displayName).tag(size.rawValue)
           }
-          .pickerStyle(.menu)
-          .labelsHidden()
-          .fixedSize()
         }
-
-        SettingsRow(title: "Menu bar style") {
-          Picker("", selection: $menuBarStyle) {
-            ForEach(MenuBarStyle.allCases) { style in
-              Text(style.displayName).tag(style.rawValue)
-            }
+        Picker(selection: $displayPrecision) {
+          ForEach(DisplayPrecision.allCases) { precision in
+            Text(precision.displayName).tag(precision.rawValue)
           }
-          .pickerStyle(.menu)
-          .labelsHidden()
-          .fixedSize()
+        } label: {
+          SettingsRowLabel(
+            title: "Display precision",
+            subtitle: "Countdown, Pomodoro, and stopwatch. Seconds is MM:SS; Tenths is MM:SS.T.")
         }
+      }
 
-        SettingsRow(title: "Menu bar font") {
-          Picker("", selection: $menuBarFontStyle) {
-            ForEach(MenuBarFontStyle.allCases) { style in
-              Text(style.displayName).tag(style.rawValue)
-            }
+      Section("Popover buttons") {
+        Picker("Button size", selection: $menuButtonSize) {
+          ForEach(MenuButtonSize.allCases) { size in
+            Text(size.displayName).tag(size.rawValue)
           }
-          .pickerStyle(.menu)
-          .labelsHidden()
-          .fixedSize()
         }
-
-        SettingsRow(
-          title: "Display precision",
-          subtitle: "Countdown, Pomodoro, and stopwatch. Seconds is MM:SS; Tenths is MM:SS.T.",
-          showsDivider: false
-        ) {
-          Picker("", selection: $displayPrecision) {
-            ForEach(DisplayPrecision.allCases) { precision in
-              Text(precision.displayName).tag(precision.rawValue)
-            }
+        Picker("Button brightness", selection: $menuButtonBrightness) {
+          ForEach(MenuButtonBrightness.allCases) { brightness in
+            Text(brightness.displayName).tag(brightness.rawValue)
           }
-          .pickerStyle(.menu)
-          .labelsHidden()
-          .fixedSize()
         }
       }
     }
+    .formStyle(.grouped)
     .onAppear {
       DisplayPrecision.migrateIfNeeded()
       if DisplayPrecision(rawValue: displayPrecision) == nil {

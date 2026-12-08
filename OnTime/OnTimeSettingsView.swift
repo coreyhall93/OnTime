@@ -9,14 +9,23 @@ struct OnTimeSettingsView: View {
 
   var body: some View {
     NavigationSplitView {
-      List(OnTimeSettingsPane.allCases, selection: $selectedPane) { pane in
+      List(OnTimeSettingsPane.allCases, selection: sidebarSelection) { pane in
         SettingsPaneRow(pane: pane, isSelected: pane == selectedPane)
+          .tag(pane)
       }
       .navigationSplitViewColumnWidth(min: 170, ideal: 190, max: 240)
       .toolbar(removing: .sidebarToggle)
     } detail: {
       paneContent
     }
+  }
+
+  /// The sidebar list selects through an optional binding; a click on empty space must not clear the pane.
+  private var sidebarSelection: Binding<OnTimeSettingsPane?> {
+    Binding(
+      get: { selectedPane },
+      set: { if let pane = $0 { selectedPane = pane } }
+    )
   }
 
   @ViewBuilder

@@ -15,39 +15,31 @@ struct OnTimeShortcutsSettingsPane: View {
   @State private var hotkeyErrorMessage: String?
 
   var body: some View {
-    SettingsPaneScroll {
-      SettingsSectionLabel(title: "Keyboard shortcuts")
-      SettingsSectionCard {
+    Form {
+      Section {
         hotkeyRow("Open OnTime", name: .openRecorder, action: .open)
         hotkeyRow("Pause/resume", name: .pauseResumeRecorder, action: .pauseResume)
         hotkeyRow("Clear timer", name: .clearRecorder, action: .clear)
         hotkeyRow("Start Pomodoro", name: .startPomodoroRecorder, action: .startPomodoro)
-        hotkeyRow(
-          "Start stopwatch",
-          name: .startStopwatchRecorder,
-          action: .startStopwatch,
-          showsDivider: false
-        )
-
-        if hasHotkeyConflict {
-          SettingsErrorText(
-            message:
-              "Open, pause/resume, clear, start Pomodoro, and start stopwatch shortcuts must be different."
+        hotkeyRow("Start stopwatch", name: .startStopwatchRecorder, action: .startStopwatch)
+      } footer: {
+        VStack(alignment: .leading, spacing: 4) {
+          if hasHotkeyConflict {
+            SettingsErrorText(
+              message:
+                "Open, pause/resume, clear, start Pomodoro, and start stopwatch shortcuts must be different."
+            )
+          }
+          if let hotkeyErrorMessage {
+            SettingsErrorText(message: hotkeyErrorMessage)
+          }
+          Text(
+            "Click a field, then press the shortcut. Clear with ✕ to record a new one. Shortcuts need ⌘, ⌥, or ⌃."
           )
         }
-        if let hotkeyErrorMessage {
-          SettingsErrorText(message: hotkeyErrorMessage)
-        }
       }
-
-      Text(
-        "Click a field, then press the shortcut. Clear with ✕ to record a new one. Shortcuts need ⌘, ⌥, or ⌃."
-      )
-      .font(SettingsPanelStyle.subtitleFont)
-      .foregroundStyle(.secondary)
-      .fixedSize(horizontal: false, vertical: true)
-      .padding(.horizontal, SettingsPanelStyle.rowHorizontalPadding)
     }
+    .formStyle(.grouped)
     .onAppear {
       #if canImport(KeyboardShortcuts)
         Hotkey.migrateRecorderDefaultsIfNeeded()
@@ -68,10 +60,11 @@ struct OnTimeShortcutsSettingsPane: View {
   private func hotkeyRow(
     _ title: String,
     name: KeyboardShortcuts.Name,
-    action: HotkeyAction,
-    showsDivider: Bool = true
+    action: HotkeyAction
   ) -> some View {
-    SettingsRow(title: title, showsDivider: showsDivider) {
+    HStack {
+      Text(title)
+      Spacer()
       #if canImport(KeyboardShortcuts)
         KeyboardShortcutsRecorderRepresentable(
           name: name,
@@ -79,7 +72,7 @@ struct OnTimeShortcutsSettingsPane: View {
             handleRecorderChange(action: action, shortcut: shortcut)
           }
         )
-        .padding(.trailing, 8)
+        .fixedSize()
       #else
         Text("Add KeyboardShortcuts")
           .foregroundStyle(.secondary)

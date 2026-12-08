@@ -15,49 +15,34 @@ struct OnTimeTimerSettingsPane: View {
   @AppStorage(OnTimeSettingsKeys.pauseAfterBreak) private var pauseAfterBreak = false
 
   var body: some View {
-    SettingsPaneScroll {
-      SettingsSectionLabel(title: "Pomodoro durations (minutes)")
-      SettingsSectionCard {
+    Form {
+      Section("Durations (minutes)") {
         timerNumberRow(
-          "Work interval",
-          value: $pomodoroWorkMinutes,
-          maximum: PomodoroDefaults.maximumDurationMinutes
-        )
+          "Work interval", value: $pomodoroWorkMinutes,
+          maximum: PomodoroDefaults.maximumDurationMinutes)
         timerNumberRow(
-          "Short break",
-          value: $pomodoroShortBreakMinutes,
-          maximum: PomodoroDefaults.maximumDurationMinutes
-        )
+          "Short break", value: $pomodoroShortBreakMinutes,
+          maximum: PomodoroDefaults.maximumDurationMinutes)
         timerNumberRow(
-          "Long break",
-          value: $pomodoroLongBreakMinutes,
-          maximum: PomodoroDefaults.maximumDurationMinutes
-        )
+          "Long break", value: $pomodoroLongBreakMinutes,
+          maximum: PomodoroDefaults.maximumDurationMinutes)
         timerNumberRow(
-          "Cycles per set",
-          value: $pomodoroCyclesPerSet,
-          maximum: PomodoroDefaults.maximumCyclesPerSet,
-          showsDivider: false
-        )
+          "Cycles per set", value: $pomodoroCyclesPerSet,
+          maximum: PomodoroDefaults.maximumCyclesPerSet)
       }
 
-      SettingsSectionLabel(title: "Behavior")
-      SettingsSectionCard {
-        SettingsToggleRow(title: "Loop continuously", isOn: $pomodoroShouldLoop)
-        SettingsToggleRow(
-          title: "Pause after break",
-          subtitle: "Next work phase waits until you resume.",
-          isOn: $pauseAfterBreak
-        )
-        SettingsRow(title: "Restore defaults", showsDivider: false) {
-          Button("Restore") {
-            resetPomodoroSettings()
-          }
-          .buttonStyle(.bordered)
-          .controlSize(.small)
+      Section("Behavior") {
+        Toggle("Loop continuously", isOn: $pomodoroShouldLoop)
+        Toggle(isOn: $pauseAfterBreak) {
+          SettingsRowLabel(
+            title: "Pause after break", subtitle: "Next work phase waits until you resume.")
+        }
+        LabeledContent("Restore defaults") {
+          Button("Restore") { resetPomodoroSettings() }
         }
       }
     }
+    .formStyle(.grouped)
   }
 
   private func resetPomodoroSettings() {
@@ -72,15 +57,16 @@ struct OnTimeTimerSettingsPane: View {
   private func timerNumberRow(
     _ title: String,
     value: Binding<Int>,
-    maximum: Int,
-    showsDivider: Bool = true
+    maximum: Int
   ) -> some View {
-    SettingsRow(title: title, showsDivider: showsDivider) {
+    HStack(spacing: 4) {
+      Text(title)
+      Spacer()
       HStack(spacing: 4) {
         TextField("", value: value, format: .number)
           .textFieldStyle(.roundedBorder)
-          .frame(width: 52)
-          .controlSize(.small)
+          .multilineTextAlignment(.trailing)
+          .frame(width: 56)
           .onChange(of: value.wrappedValue) { _, newValue in
             if newValue < 1 {
               value.wrappedValue = 1
@@ -99,9 +85,9 @@ struct OnTimeTimerSettingsPane: View {
 
         Stepper("", value: value, in: 1...maximum)
           .labelsHidden()
-          .controlSize(.small)
           .focusable(false)
       }
+      .controlSize(.small)
     }
   }
 }

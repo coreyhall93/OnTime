@@ -195,8 +195,6 @@ enum NotificationTone: String, CaseIterable, Identifiable {
 /// Custom completion-tone storage under Application Support, with silent fallback to a built-in.
 enum CustomCompletionSound {
   static let toneRawValue = "custom"
-  static let addPickerTag = "__add_custom_sound__"
-  static let removePickerTag = "__remove_custom_sound__"
   static let allowedExtensions = ["wav", "aiff", "aif", "mp3", "m4a", "caf"]
 
   /// Unit-test override for the Sounds directory; nil uses Application Support/OnTime/Sounds.

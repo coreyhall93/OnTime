@@ -9,64 +9,36 @@ struct OnTimeAboutSettingsPane: View {
   }
 
   var body: some View {
-    SettingsPaneScroll {
-      SettingsSectionCard {
-        HStack(spacing: 12) {
+    Form {
+      Section {
+        VStack(spacing: 6) {
           Image(nsImage: NSApp.applicationIconImage)
             .resizable()
-            .frame(width: 52, height: 52)
-          VStack(alignment: .leading, spacing: 2) {
-            Text("OnTime")
-              .font(SettingsPanelStyle.titleFont)
-            Text("Privacy-first menu bar timer")
-              .font(SettingsPanelStyle.subtitleFont)
-              .foregroundStyle(.secondary)
-            Text(versionString)
-              .font(SettingsPanelStyle.subtitleFont)
-              .foregroundStyle(.secondary)
-          }
-          Spacer(minLength: 0)
+            .frame(width: 96, height: 96)
+          Text("OnTime")
+            .font(.title.bold())
+          Text("Privacy-first menu bar timer")
+            .foregroundStyle(.secondary)
+          Text(versionString)
+            .font(.caption)
+            .foregroundStyle(.secondary)
         }
-        .padding(.horizontal, SettingsPanelStyle.rowHorizontalPadding)
-        .padding(.vertical, 12)
+        .frame(maxWidth: .infinity)
+        .padding(.vertical, 8)
       }
 
-      SettingsSectionCard {
-        VStack(alignment: .leading, spacing: 2) {
-          Text("About")
-            .font(SettingsPanelStyle.titleFont)
-          Text("OnTime is a privacy-first countdown and Pomodoro timer for macOS.")
-            .font(SettingsPanelStyle.subtitleFont)
-            .foregroundStyle(.secondary)
-            .fixedSize(horizontal: false, vertical: true)
+      Section {
+        LabeledContent("Updates") {
+          // Don't go through NSApp.delegate: with SwiftUI's NSApplicationDelegateAdaptor
+          // the cast to AppDelegate often fails and this button would silently do nothing.
+          Button("Check for Updates…") { OnTimeUpdater.shared.checkForUpdates() }
         }
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .padding(.horizontal, SettingsPanelStyle.rowHorizontalPadding)
-        .padding(.vertical, SettingsPanelStyle.rowVerticalPadding)
-
-        Rectangle()
-          .fill(SettingsPanelStyle.rowDivider)
-          .frame(height: 1)
-          .padding(.leading, SettingsPanelStyle.rowHorizontalPadding)
-
-        SettingsRow(title: "Updates") {
-          Button("Check for Updates…") {
-            // Don't go through NSApp.delegate — with SwiftUI's
-            // NSApplicationDelegateAdaptor the cast to AppDelegate often fails
-            // and this button would silently do nothing.
-            OnTimeUpdater.shared.checkForUpdates()
-          }
-          .buttonStyle(.bordered)
-          .controlSize(.small)
-        }
-
-        SettingsRow(title: "Quit OnTime", showsDivider: false) {
+        LabeledContent("Quit OnTime") {
           Button("Quit") { NSApp.terminate(nil) }
-            .buttonStyle(.bordered)
-            .controlSize(.small)
             .keyboardShortcut("q", modifiers: [.command])
         }
       }
     }
+    .formStyle(.grouped)
   }
 }

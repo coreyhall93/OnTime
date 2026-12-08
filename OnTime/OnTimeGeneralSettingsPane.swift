@@ -15,61 +15,49 @@ struct OnTimeGeneralSettingsPane: View {
   @State private var showNotificationsError: String?
 
   var body: some View {
-    SettingsPaneScroll {
-      SettingsSectionCard {
-        SettingsToggleRow(
-          title: "Launch OnTime at login",
-          subtitle: "Starts OnTime automatically when your Mac starts.",
-          isOn: $launchAtLogin
-        )
+    Form {
+      Section {
+        Toggle(isOn: $launchAtLogin) {
+          SettingsRowLabel(
+            title: "Launch OnTime at login",
+            subtitle: "Starts OnTime automatically when your Mac starts.")
+        }
         .onChange(of: launchAtLogin) { _, newValue in
           guard !isUpdatingLaunchAtLogin else { return }
           setLaunchAtLogin(newValue)
         }
 
-        SettingsToggleRow(
-          title: "Show notifications",
-          subtitle: "Banner when a timer finishes.",
-          isOn: $showNotifications
-        )
+        Toggle(isOn: $showNotifications) {
+          SettingsRowLabel(title: "Show notifications", subtitle: "Banner when a timer finishes.")
+        }
         .onChange(of: showNotifications) { _, newValue in
           handleShowNotificationsChange(newValue)
         }
+      } footer: {
+        VStack(alignment: .leading, spacing: 4) {
+          if let launchAtLoginError { SettingsErrorText(message: launchAtLoginError) }
+          if let showNotificationsError { SettingsErrorText(message: showNotificationsError) }
+        }
+      }
 
-        SettingsToggleRow(
-          title: "Stretch menu bar icon to set timer",
-          subtitle:
-            "Drag down from the menu bar icon to set a countdown. Hold Option (⌥) for seconds.",
-          isOn: $stretchToSetTimer
-        )
-
-        if launchAtLoginError != nil || showNotificationsError != nil {
-          VStack(alignment: .leading, spacing: 4) {
-            if let launchAtLoginError {
-              SettingsErrorText(message: launchAtLoginError)
-            }
-            if let showNotificationsError {
-              SettingsErrorText(message: showNotificationsError)
-            }
-          }
-          Rectangle()
-            .fill(SettingsPanelStyle.rowDivider)
-            .frame(height: 1)
-            .padding(.leading, SettingsPanelStyle.rowHorizontalPadding)
+      Section {
+        Toggle(isOn: $stretchToSetTimer) {
+          SettingsRowLabel(
+            title: "Stretch menu bar icon to set timer",
+            subtitle:
+              "Drag down from the menu bar icon to set a countdown. Hold Option (⌥) for seconds.")
         }
 
-        SettingsRow(title: "Default unit", subtitle: "Used when a duration has no unit.", showsDivider: false) {
-          Picker("", selection: $defaultUnit) {
-            ForEach(DefaultTimeUnit.allCases) { unit in
-              Text(unit.displayName).tag(unit.rawValue)
-            }
+        Picker(selection: $defaultUnit) {
+          ForEach(DefaultTimeUnit.allCases) { unit in
+            Text(unit.displayName).tag(unit.rawValue)
           }
-          .pickerStyle(.menu)
-          .labelsHidden()
-          .fixedSize()
+        } label: {
+          SettingsRowLabel(title: "Default unit", subtitle: "Used when a duration has no unit.")
         }
       }
     }
+    .formStyle(.grouped)
     .onAppear {
       refreshLaunchAtLoginState()
       refreshNotificationAuthorization()
