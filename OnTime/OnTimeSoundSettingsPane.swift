@@ -126,12 +126,6 @@ struct OnTimeSoundSettingsPane: View {
     ) { _ in
       stopPreviewTone()
     }
-    .onReceive(
-      NotificationCenter.default.publisher(
-        for: SettingsWindowController.settingsDidResignKeyNotification)
-    ) { _ in
-      stopPreviewTone()
-    }
   }
 
   private func focusVolumeRow(
@@ -217,9 +211,6 @@ struct OnTimeSoundSettingsPane: View {
   }
 
   private func presentCustomSoundOpenPanel() {
-    SettingsWindowController.shared.isPresentingModal = true
-    defer { SettingsWindowController.shared.isPresentingModal = false }
-
     let panel = NSOpenPanel()
     panel.canChooseFiles = true
     panel.canChooseDirectories = false

@@ -32,6 +32,7 @@ enum OnTimeSettingsPane: String, CaseIterable, Identifiable, Hashable {
     }
   }
 
+  /// System Settings style badge colors. These are the only fixed colors in Settings.
   var tint: Color {
     switch self {
     case .general: return Color(red: 0.55, green: 0.56, blue: 0.60)
@@ -40,39 +41,6 @@ enum OnTimeSettingsPane: String, CaseIterable, Identifiable, Hashable {
     case .sound: return Color(red: 0.96, green: 0.24, blue: 0.36)
     case .shortcuts: return Color(red: 0.45, green: 0.45, blue: 0.50)
     case .about: return Color(red: 0.20, green: 0.48, blue: 0.96)
-    }
-  }
-
-  /// Top nav only — About lives in the utility stack.
-  static var sidebarOrder: [OnTimeSettingsPane] {
-    [.general, .appearance, .pomodoro, .sound, .shortcuts]
-  }
-}
-
-enum OnTimeSettingsUtilityAction: String, CaseIterable, Identifiable {
-  case about
-  case close
-
-  var id: String { rawValue }
-
-  var title: String {
-    switch self {
-    case .about: return "About"
-    case .close: return "Close"
-    }
-  }
-
-  var systemImage: String {
-    switch self {
-    case .about: return "info.circle.fill"
-    case .close: return "xmark"
-    }
-  }
-
-  var tint: Color {
-    switch self {
-    case .about: return Color(red: 0.20, green: 0.48, blue: 0.96)
-    case .close: return Color(red: 0.96, green: 0.28, blue: 0.28)
     }
   }
 }

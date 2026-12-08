@@ -898,7 +898,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSPopo
   }
 
   /// Closes the menu-bar popover (no animation) then shows Settings.
-  /// Animated popover teardown resigns the Settings panel and auto-dismisses it.
   func openSettingsClosingPopover() {
     if popover.isShown {
       let animated = popover.animates

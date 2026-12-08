@@ -5,18 +5,10 @@ import XCTest
 
 @MainActor
 final class SettingsLiquidGlassTests: XCTestCase {
-  func testSidebarOrderExcludesAbout() {
+  func testSidebarOrderEndsWithAbout() {
     XCTAssertEqual(
-      OnTimeSettingsPane.sidebarOrder.map(\.title),
-      ["General", "Appearance", "Pomodoro", "Sound", "Shortcuts"]
-    )
-    XCTAssertEqual(OnTimeSettingsPane.about.title, "About")
-  }
-
-  func testUtilityActions() {
-    XCTAssertEqual(
-      OnTimeSettingsUtilityAction.allCases.map(\.rawValue),
-      ["about", "close"]
+      OnTimeSettingsPane.allCases.map(\.title),
+      ["General", "Appearance", "Pomodoro", "Sound", "Shortcuts", "About"]
     )
   }
 
@@ -32,7 +24,7 @@ final class SettingsSnapshotLever: XCTestCase {
   func testSnapshotCurrentSettings() throws {
     let dir = ProcessInfo.processInfo.environment["ONTIME_SNAPSHOT_DIR"] ?? "/tmp/ontime-snap"
     try FileManager.default.createDirectory(atPath: dir, withIntermediateDirectories: true)
-    let root = OnTimeSettingsView(onClose: {}, onSelectAbout: {})
+    let root = OnTimeSettingsView()
       .frame(width: 760, height: 560)
       .background(
         LinearGradient(colors: [.blue, .purple, .orange], startPoint: .topLeading, endPoint: .bottomTrailing))
