@@ -1033,16 +1033,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSPopo
 
   private func menuBarIconSize() -> NSSize {
     let rawValue = UserDefaults.standard.string(forKey: OnTimeSettingsKeys.menuBarIconSize)
-    let size = MenuBarIconSize(rawValue: rawValue ?? "") ?? .default
-    let pointSize: CGFloat
-    switch size {
-    case .small:
-      pointSize = 16
-    case .medium:
-      pointSize = 18
-    case .large:
-      pointSize = 20
-    }
+    let pointSize = (MenuBarIconSize(rawValue: rawValue ?? "") ?? .default).pointSize
     return NSSize(width: pointSize, height: pointSize)
   }
 

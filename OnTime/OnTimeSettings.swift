@@ -681,6 +681,14 @@ enum MenuBarIconSize: String, CaseIterable, Identifiable {
       return "Large"
     }
   }
+
+  var pointSize: CGFloat {
+    switch self {
+    case .small: return 16
+    case .medium: return 18
+    case .large: return 20
+    }
+  }
 }
 
 enum MenuBarIcon: String, CaseIterable, Identifiable {

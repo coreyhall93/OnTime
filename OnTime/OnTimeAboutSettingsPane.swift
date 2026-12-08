@@ -2,6 +2,9 @@ import AppKit
 import SwiftUI
 
 struct OnTimeAboutSettingsPane: View {
+  @Environment(\.accessibilityReduceMotion) private var reduceMotion
+  @State private var spin = 0.0
+
   private var versionString: String {
     let v = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "—"
     let b = Bundle.main.object(forInfoDictionaryKey: "CFBundleVersion") as? String ?? "—"
@@ -12,9 +15,17 @@ struct OnTimeAboutSettingsPane: View {
     Form {
       Section {
         VStack(spacing: 6) {
-          Image(nsImage: NSApp.applicationIconImage)
-            .resizable()
-            .frame(width: 96, height: 96)
+          Button {
+            guard !reduceMotion else { return }
+            withAnimation(.spring(response: 0.8, dampingFraction: 0.45)) { spin += 360 }
+          } label: {
+            Image(nsImage: NSApp.applicationIconImage)
+              .resizable()
+              .frame(width: 96, height: 96)
+              .rotationEffect(.degrees(spin))
+          }
+          .buttonStyle(.plain)
+          .accessibilityLabel("OnTime icon")
           Text("OnTime")
             .font(.title.bold())
           Text("Privacy-first menu bar timer")

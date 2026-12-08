@@ -70,6 +70,8 @@ struct OnTimeSoundSettingsPane: View {
   @State private var customToneLabel = CustomCompletionSound.displayName()
   @State private var isImporting = false
   @State private var importFailed = false
+  @State private var bounce = 0
+  @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
   private static let importTypes: [UTType] = {
     var types: [UTType] = [.wav, .aiff, .mp3, .mpeg4Audio]
@@ -81,16 +83,19 @@ struct OnTimeSoundSettingsPane: View {
     Form {
       Section("Completion") {
         LabeledContent("Notification tone") {
-          Picker("Notification tone", selection: toneSelection) {
-            ForEach(NotificationTone.allCases) { tone in
-              Text(tone.displayName).tag(tone.rawValue)
+          HStack(spacing: 8) {
+            Picker("Notification tone", selection: toneSelection) {
+              ForEach(NotificationTone.allCases) { tone in
+                Text(tone.displayName).tag(tone.rawValue)
+              }
+              if hasCustomTone {
+                Text(customToneLabel).tag(CustomCompletionSound.toneRawValue)
+              }
             }
-            if hasCustomTone {
-              Text(customToneLabel).tag(CustomCompletionSound.toneRawValue)
-            }
+            .labelsHidden()
+            .fixedSize()
+            playButton
           }
-          .labelsHidden()
-          .fixedSize()
         }
 
         LabeledContent("Custom sound") {
@@ -153,6 +158,25 @@ struct OnTimeSoundSettingsPane: View {
     }
   }
 
+  private var playButton: some View {
+    Button {
+      if preview.isPlaying { preview.stop() } else { playPreview(selectedTone) }
+    } label: {
+      Image(systemName: preview.isPlaying ? "stop.fill" : "play.fill")
+        .symbolEffect(.bounce, value: bounce)
+        .font(.system(size: 10, weight: .bold))
+        .foregroundStyle(.white)
+        .frame(width: 22, height: 22)
+        .background(Color.accentColor, in: Circle())
+    }
+    .buttonStyle(.plain)
+    .help(preview.isPlaying ? "Stop preview" : "Preview tone")
+    .accessibilityLabel(preview.isPlaying ? "Stop preview" : "Preview tone")
+    .onChange(of: preview.isPlaying) { _, playing in
+      if playing && !reduceMotion { bounce += 1 }
+    }
+  }
+
   /// Only the user changing the picker previews a tone; programmatic changes stay silent.
   private var toneSelection: Binding<String> {
     Binding(
@@ -178,11 +202,16 @@ struct OnTimeSoundSettingsPane: View {
         Slider(
           value: volume,
           in: 0...AudioDefaults.focusSoundVolumeMax,
+          label: { Text(title) },
+          minimumValueLabel: { Image(systemName: "speaker.fill") },
+          maximumValueLabel: { Image(systemName: "speaker.wave.3.fill") },
           onEditingChanged: { editing in
             if !editing { onRelease?() }
           }
         )
-        .frame(width: 160)
+        .labelsHidden()
+        .foregroundStyle(.secondary)
+        .frame(width: 200)
         .simultaneousGesture(
           TapGesture(count: 2).onEnded {
             volume.wrappedValue = AudioDefaults.focusSoundVolume
